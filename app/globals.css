@@ -9,7 +9,6 @@
   html {
     color-scheme: light;
     background-color: #ffffff;
-    scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
   }
 
@@ -19,6 +18,28 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Prevent accidental word selection & Google Touch-to-Search/Translate popups on touch UI chrome while keeping text selectable elsewhere. */
+  @media (hover: none) and (pointer: coarse) {
+    header,
+    nav,
+    button,
+    a,
+    [role="tab"],
+    [data-service-card] {
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    input,
+    textarea,
+    pre {
+      user-select: text;
+      -webkit-user-select: text;
+    }
   }
 
   /* Hard reset: the design system has no radii and no elevation. */
@@ -88,9 +109,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
   .kt-backdrop,
   .kt-drawer,
   .kt-dialog {

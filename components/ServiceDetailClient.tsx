@@ -31,6 +31,11 @@ export function ServiceDetailClient({ service }: { service: Service }) {
     document.title = `Kodtek | ${title} (${service.no})`;
   }, [title, service.no]);
 
+  // Ensure product page always opens at y = 0 on mobile even after Suspense resolution.
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [service.slug]);
+
   const handleCategoryClick = () => {
     setQuery("");
     setCategory(service.category);

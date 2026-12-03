@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
@@ -13,6 +13,40 @@ export function Header() {
   const { locale, setLocale, currency, setCurrency, detectedRegion, t } = useI18n();
   const { query, setQuery, reset } = useCatalog();
   const [searchFocused, setSearchFocused] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(true);
+  const lastScrollYRef = useRef(0);
+
+  // Always land at the exact top (y = 0) when navigating to a new route without a hash.
+  useEffect(() => {
+    if (typeof window === "undefined" || window.location.hash) return;
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    const raf = window.requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [pathname]);
+
+  // Mobile nav bar: visible at the very top, collapses on scroll down, re-opens when scrolling up near top.
+  useEffect(() => {
+    const onScroll = () => {
+      const y = Math.max(0, window.scrollY);
+      const prev = lastScrollYRef.current;
+      const delta = y - prev;
+      lastScrollYRef.current = y;
+
+      if (y <= 12) {
+        setMobileNavOpen(true);
+      } else if (delta > 2 && y > 24) {
+        setMobileNavOpen(false);
+      } else if (delta < -2 && y <= 140) {
+        setMobileNavOpen(true);
+      }
+    };
+
+    lastScrollYRef.current = window.scrollY;
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const altCurrency =
     detectedRegion && detectedRegion.currency !== "EUR"
@@ -30,6 +64,13 @@ export function Header() {
     }
   };
 
+  const handleContactClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    const target = document.getElementById("contact");
+    if (!target) return;
+    event.preventDefault();
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   const navLinkClass = (active: boolean) =>
     `font-sans text-[13px] font-medium transition-colors duration-150 ${
       active ? "text-white" : "text-[#B3B3B3] hover:text-white"
@@ -37,7 +78,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-30 w-full rounded-none border-b border-[#222222] bg-[#000000] text-white shadow-none">
-      <div className="mx-auto flex max-w-[1380px] flex-wrap items-center justify-between gap-y-3 px-6 py-3 md:relative md:h-16 md:flex-nowrap md:py-0">
+      <div className="mx-auto flex max-w-[1380px] flex-wrap items-center justify-between px-6 py-3 md:relative md:h-16 md:flex-nowrap md:py-0">
         {/* Left: Wordmark */}
         <Link
           href="/"
@@ -47,10 +88,14 @@ export function Header() {
           KODTEK
         </Link>
 
-        {/* True center on desktop; bottom row on mobile */}
+        {/* True center on desktop; collapsible top-only row on mobile */}
         <nav
           aria-label={t("nav.primary")}
-          className="order-3 flex w-full items-center gap-6 border-t border-[#222222] pt-2.5 md:absolute md:left-1/2 md:order-2 md:w-auto md:-translate-x-1/2 md:border-t-0 md:pt-0"
+          className={`order-3 flex w-full items-center gap-6 overflow-hidden transition-[max-height,opacity,margin,padding,border-color] duration-250 ease-out md:pointer-events-auto md:absolute md:left-1/2 md:order-2 md:mt-0 md:max-h-none md:w-auto md:-translate-x-1/2 md:overflow-visible md:border-t-0 md:pt-0 md:opacity-100 ${
+            mobileNavOpen
+              ? "mt-3 max-h-12 border-t border-[#222222] pt-2.5 opacity-100"
+              : "pointer-events-none mt-0 max-h-0 border-t border-transparent pt-0 opacity-0"
+          }`}
         >
           <Link
             href="/"
@@ -64,13 +109,13 @@ export function Header() {
           >
             {t("nav.requirements")}
           </Link>
-          <a href="#contact" className={navLinkClass(false)}>
+          <a href="#contact" onClick={handleContactClick} className={navLinkClass(false)}>
             {t("nav.contact")}
           </a>
         </nav>
 
         {/* Right: Underlined live search + Currency & EN/RU switchers */}
-        <div className="order-2 flex w-full items-center md:order-3 md:ml-auto md:w-auto md:gap-5">
+        <div className="order-2 mt-2.5 flex w-full items-center md:order-3 md:mt-0 md:w-auto md:gap-5">
           <div className="relative flex min-w-0 flex-1 items-center transition-all duration-300 ease-out md:flex-none">
             <label htmlFor="catalog-search" className="sr-only">
               {t("search.label")}
@@ -105,7 +150,7 @@ export function Header() {
           </div>
 
           <div
-            className={`flex shrink-0 items-center overflow-hidden transition-[max-width,opacity,margin] duration-300 ease-out md:ml-0 md:max-w-none md:overflow-visible md:opacity-100 md:pointer-events-auto ${
+            className={`flex shrink-0 items-center overflow-hidden transition-[max-width,opacity,margin] duration-300 ease-out md:pointer-events-auto md:ml-0 md:max-w-none md:overflow-visible md:opacity-100 ${
               mobileSearchExpanded
                 ? "pointer-events-none ml-0 max-w-0 opacity-0"
                 : "ml-4 max-w-[220px] opacity-100"
