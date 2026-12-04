@@ -14,7 +14,9 @@ export function Header() {
   const { query, setQuery, reset } = useCatalog();
   const [searchFocused, setSearchFocused] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(true);
+  const mobileNavOpenRef = useRef(true);
   const lastScrollYRef = useRef(0);
+  const lockUntilRef = useRef(0);
 
   // Always land at the exact top (y = 0) when navigating to a new route without a hash.
   useEffect(() => {
@@ -26,20 +28,34 @@ export function Header() {
     return () => window.cancelAnimationFrame(raf);
   }, [pathname]);
 
-  // Mobile nav bar: visible at the very top, collapses on scroll down, re-opens when scrolling up near top.
+  // Mobile nav bar: hysteresis + transition cooldown prevents sticky-header scroll feedback loops.
   useEffect(() => {
+    const setOpen = (next: boolean) => {
+      if (mobileNavOpenRef.current === next) return;
+      mobileNavOpenRef.current = next;
+      lockUntilRef.current = performance.now() + 360;
+      setMobileNavOpen(next);
+    };
+
     const onScroll = () => {
       const y = Math.max(0, window.scrollY);
+      const now = performance.now();
+
+      if (now < lockUntilRef.current) {
+        lastScrollYRef.current = y;
+        return;
+      }
+
       const prev = lastScrollYRef.current;
       const delta = y - prev;
       lastScrollYRef.current = y;
 
-      if (y <= 12) {
-        setMobileNavOpen(true);
-      } else if (delta > 2 && y > 24) {
-        setMobileNavOpen(false);
-      } else if (delta < -2 && y <= 140) {
-        setMobileNavOpen(true);
+      if (y <= 10) {
+        setOpen(true);
+      } else if (mobileNavOpenRef.current && delta > 3 && y > 72) {
+        setOpen(false);
+      } else if (!mobileNavOpenRef.current && delta < -3 && y <= 52) {
+        setOpen(true);
       }
     };
 

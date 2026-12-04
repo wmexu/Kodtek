@@ -1,6 +1,7 @@
 "use client";
 
-import { X } from "lucide-react";
+import { useState } from "react";
+import { Check, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 
 export function RegionCurrencyPrompt() {
@@ -13,6 +14,7 @@ export function RegionCurrencyPrompt() {
     acceptDetectedCurrency,
     dismissRegionPrompt,
   } = useI18n();
+  const [remember, setRemember] = useState(false);
 
   if (!regionPromptOpen || !detectedRegion) return null;
 
@@ -31,7 +33,7 @@ export function RegionCurrencyPrompt() {
         </p>
         <button
           type="button"
-          onClick={dismissRegionPrompt}
+          onClick={() => dismissRegionPrompt(remember)}
           aria-label={t("drawer.close")}
           className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-none text-[#666666] shadow-none transition-colors duration-150 hover:text-[#141414]"
         >
@@ -43,17 +45,39 @@ export function RegionCurrencyPrompt() {
         {t("region.convertPrompt", { currency })}
       </p>
 
+      <label className="mt-3 inline-flex cursor-pointer select-none items-center gap-2 font-sans text-[12px] text-[#555555]">
+        <input
+          type="checkbox"
+          checked={remember}
+          onChange={(e) => setRemember(e.target.checked)}
+          className="peer sr-only"
+        />
+        <span
+          aria-hidden="true"
+          className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-none border shadow-none transition-colors duration-150 peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#141414] ${
+            remember
+              ? "border-[#006EC7] bg-[#006EC7] text-white"
+              : "border-[#BBBBBB] bg-white text-transparent hover:border-[#141414]"
+          }`}
+        >
+          <Check size={10} strokeWidth={2.5} aria-hidden="true" />
+        </span>
+        <span className="transition-colors duration-150 hover:text-[#141414]">
+          {t("region.remember")}
+        </span>
+      </label>
+
       <div className="mt-4 flex items-center gap-2.5">
         <button
           type="button"
-          onClick={acceptDetectedCurrency}
+          onClick={() => acceptDetectedCurrency(remember)}
           className="inline-flex h-9 cursor-pointer items-center justify-center rounded-none bg-[#006EC7] px-4 font-sans text-[12.5px] font-semibold text-white shadow-none transition-colors duration-150 hover:bg-[#005AA3]"
         >
           {t("region.accept", { currency })}
         </button>
         <button
           type="button"
-          onClick={() => setCurrency("EUR")}
+          onClick={() => setCurrency("EUR", remember)}
           className="inline-flex h-9 cursor-pointer items-center justify-center rounded-none border border-[#D4D4D4] bg-white px-4 font-sans text-[12.5px] font-medium text-[#141414] shadow-none transition-colors duration-150 hover:bg-[#EAEAEA]"
         >
           {t("region.keepEur")}

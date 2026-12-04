@@ -164,6 +164,7 @@ const en = {
 
   "region.detected": "We have detected your region: {country}",
   "region.convertPrompt": "Convert current prices to: {currency}?",
+  "region.remember": "Remember my choice",
   "region.accept": "Convert to {currency}",
   "region.keepEur": "Keep EUR",
 
@@ -302,6 +303,7 @@ const ru: Record<DictKey, string> = {
 
   "region.detected": "Мы определили ваш регион: {country}",
   "region.convertPrompt": "Конвертировать текущие цены в: {currency}?",
+  "region.remember": "Запомнить мой выбор",
   "region.accept": "Перевести в {currency}",
   "region.keepEur": "Оставить EUR",
 
@@ -405,26 +407,30 @@ export interface Duration {
 /* -------------------------------------------------------------------------- */
 
 const CURRENCY_STORAGE_KEY = "kodtek.currency";
-const PROMPT_DISMISSED_KEY = "kodtek.currencyPromptDismissed";
+const CURRENCY_REMEMBERED_KEY = "kodtek.currencyRemembered";
 const currencyListeners = new Set<() => void>();
 let memoryCurrency: CurrencyCode | null = null;
 
 function readCurrency(): CurrencyCode {
   if (memoryCurrency) return memoryCurrency;
   try {
-    const stored = window.localStorage.getItem(CURRENCY_STORAGE_KEY);
-    if (isCurrencyCode(stored)) return stored;
+    if (window.localStorage.getItem(CURRENCY_REMEMBERED_KEY) === "1") {
+      const stored = window.localStorage.getItem(CURRENCY_STORAGE_KEY);
+      if (isCurrencyCode(stored)) return stored;
+    }
   } catch {
     /* storage unavailable */
   }
   return "EUR";
 }
 
-function writeCurrency(next: CurrencyCode) {
+function writeCurrency(next: CurrencyCode, remember: boolean) {
   memoryCurrency = next;
   try {
-    window.localStorage.setItem(CURRENCY_STORAGE_KEY, next);
-    window.localStorage.setItem(PROMPT_DISMISSED_KEY, "1");
+    if (remember) {
+      window.localStorage.setItem(CURRENCY_STORAGE_KEY, next);
+      window.localStorage.setItem(CURRENCY_REMEMBERED_KEY, "1");
+    }
   } catch {
     /* storage unavailable */
   }
@@ -434,7 +440,10 @@ function writeCurrency(next: CurrencyCode) {
 function subscribeCurrency(callback: () => void) {
   currencyListeners.add(callback);
   const onStorage = (event: StorageEvent) => {
-    if (event.key === CURRENCY_STORAGE_KEY) {
+    if (
+      event.key === CURRENCY_STORAGE_KEY ||
+      event.key === CURRENCY_REMEMBERED_KEY
+    ) {
       memoryCurrency = null;
       callback();
     }
@@ -452,11 +461,11 @@ interface I18nValue {
   locale: Locale;
   setLocale: (locale: Locale) => void;
   currency: CurrencyCode;
-  setCurrency: (currency: CurrencyCode) => void;
+  setCurrency: (currency: CurrencyCode, remember?: boolean) => void;
   detectedRegion: RegionInfo | null;
   regionPromptOpen: boolean;
-  acceptDetectedCurrency: () => void;
-  dismissRegionPrompt: () => void;
+  acceptDetectedCurrency: (remember?: boolean) => void;
+  dismissRegionPrompt: (remember?: boolean) => void;
   t: (key: DictKey, vars?: Record<string, string | number>) => string;
   /** Pick the active language from a Localized data string. */
   l: (value: Localized) => string;
@@ -485,18 +494,17 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [locale]);
 
   // Detect visitor country via IP for first-visit auto-language (RU/KZ/BY/UA -> ru, others -> en)
-  // and persistent currency prompt, while fetching live EUR exchange rates.
+  // and currency prompt (shown every visit unless the user checked "Remember my choice").
   useEffect(() => {
     const controller = new AbortController();
 
     const run = async () => {
       let hasManualLocale = false;
-      let hasSavedCurrencyChoice = false;
+      let hasRememberedCurrency = false;
       try {
         hasManualLocale = window.localStorage.getItem(LOCALE_MANUAL_KEY) === "1";
-        hasSavedCurrencyChoice =
-          isCurrencyCode(window.localStorage.getItem(CURRENCY_STORAGE_KEY)) ||
-          window.localStorage.getItem(PROMPT_DISMISSED_KEY) === "1";
+        hasRememberedCurrency =
+          window.localStorage.getItem(CURRENCY_REMEMBERED_KEY) === "1";
       } catch {
         /* storage unavailable */
       }
@@ -521,7 +529,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
         const region = regionForCountry(countryCode);
         if (region && region.currency !== "EUR") {
           setDetectedRegion(region);
-          if (!hasSavedCurrencyChoice) {
+          if (!hasRememberedCurrency) {
             setRegionPromptOpen(true);
           }
         }
@@ -534,22 +542,23 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const setLocale = useCallback((next: Locale) => writeLocale(next, true), []);
 
-  const setCurrency = useCallback((next: CurrencyCode) => {
-    writeCurrency(next);
+  const setCurrency = useCallback((next: CurrencyCode, remember = true) => {
+    writeCurrency(next, remember);
     setRegionPromptOpen(false);
   }, []);
 
-  const acceptDetectedCurrency = useCallback(() => {
-    if (!detectedRegion) return;
-    setCurrency(detectedRegion.currency);
-  }, [detectedRegion, setCurrency]);
+  const acceptDetectedCurrency = useCallback(
+    (remember = false) => {
+      if (!detectedRegion) return;
+      setCurrency(detectedRegion.currency, remember);
+    },
+    [detectedRegion, setCurrency],
+  );
 
-  const dismissRegionPrompt = useCallback(() => {
+  const dismissRegionPrompt = useCallback((remember = false) => {
     setRegionPromptOpen(false);
-    try {
-      window.localStorage.setItem(PROMPT_DISMISSED_KEY, "1");
-    } catch {
-      /* storage unavailable */
+    if (remember) {
+      writeCurrency("EUR", true);
     }
   }, []);
 
