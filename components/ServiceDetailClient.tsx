@@ -706,7 +706,7 @@ export function ServiceDetailClient({ service }: { service: Service }) {
       </section>
 
       {/* Fullscreen Lightbox Viewer:
-          - PC (md+): 5 vertical thumbnails aligned line-to-line on the left of the 4:3 main gray rectangle
+          - PC (md+): 4:3 main gray rectangle with 5 thumbnails underneath, flush left-aligned
           - Phone (<md): 1:1 main gray rectangle with 5 thumbnails underneath
           - Double-click/tap + mouse wheel zoom + drag-to-pan */}
       {lightboxOpen && activeImage && (
@@ -717,20 +717,7 @@ export function ServiceDetailClient({ service }: { service: Service }) {
           onClick={closeLightbox}
           className="kt-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 sm:p-8"
         >
-          <div className="kt-dialog flex w-full max-w-[960px] flex-col gap-3 md:flex-row md:items-stretch">
-            {/* Thumbnails: left vertical column line-to-line on PC, bottom 5-row on phone */}
-            {images.length > 1 && (
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className="order-2 w-full md:order-1 md:w-[132px] md:shrink-0"
-              >
-                {renderThumbnails(
-                  "grid grid-cols-5 gap-2 md:h-full md:grid-cols-1 md:grid-rows-5 md:gap-2.5",
-                  "aspect-[4/3] md:aspect-auto md:h-full",
-                )}
-              </div>
-            )}
-
+          <div className="kt-dialog flex w-full max-w-[880px] flex-col items-start gap-3">
             {/* Main gray stage: 1:1 on phones, 4:3 on PC */}
             <div
               ref={lightboxStageRef}
@@ -742,7 +729,7 @@ export function ServiceDetailClient({ service }: { service: Service }) {
               onPointerCancel={handleLightboxPointerUp}
               onTouchStart={handleLightboxTouchStart}
               onTouchEnd={handleLightboxTouchEnd}
-              className={`relative order-1 aspect-square w-full overflow-hidden rounded-none bg-[#F8F8F8] shadow-none select-none md:order-2 md:aspect-[4/3] md:flex-1 ${
+              className={`relative aspect-square w-full overflow-hidden rounded-none bg-[#F8F8F8] shadow-none select-none md:aspect-[4/3] ${
                 zoom > 1
                   ? dragging
                     ? "cursor-grabbing touch-none"
@@ -797,6 +784,16 @@ export function ServiceDetailClient({ service }: { service: Service }) {
                 );
               })}
             </div>
+
+            {/* 5 thumbnails underneath, left-aligned flush with the main rectangle */}
+            {images.length > 1 && (
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="w-full md:max-w-[540px]"
+              >
+                {renderThumbnails("grid grid-cols-5 gap-2 md:gap-2.5")}
+              </div>
+            )}
           </div>
         </div>
       )}
