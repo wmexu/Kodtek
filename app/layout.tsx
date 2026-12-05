@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans, Source_Serif_4 } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
+import "flag-icons/css/flag-icons.min.css";
 import "./globals.css";
 import { services } from "@/data/services";
 import { SITE_URL, SUPPORT_EMAIL, telegramUrl } from "@/lib/config";

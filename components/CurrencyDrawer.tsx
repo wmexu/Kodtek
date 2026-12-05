@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Search, X } from "lucide-react";
 import {
   COUNTRY_CURRENCIES,
   CURRENCIES,
-  countryFlagUrl,
   getLocalizedCountryName,
   resolveActiveCurrencyCountry,
   type CurrencyCode,
@@ -28,6 +27,7 @@ export function CurrencyDrawer({
     t,
   } = useI18n();
   const [search, setSearch] = useState("");
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const activeCountryCode = resolveActiveCurrencyCountry(
     currency,
@@ -39,6 +39,11 @@ export function CurrencyDrawer({
     if (!open) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+
+    // Auto-focus search only on desktop/fine-pointer devices so mobile keyboards stay closed until tapped.
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      searchInputRef.current?.focus();
+    }
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -103,8 +108,8 @@ export function CurrencyDrawer({
         aria-hidden="true"
       />
 
-      {/* Mobile bottom sheet (62vh) -> Desktop/tablet right drawer matching QuickSpecsDrawer */}
-      <aside className="kt-picker-sheet fixed inset-x-0 bottom-0 z-10 flex h-[62vh] max-h-[62vh] w-full flex-col rounded-none border-t border-[#E5E5E5] bg-white shadow-none md:inset-y-0 md:right-0 md:bottom-auto md:left-auto md:h-full md:max-h-none md:max-w-[400px] md:border-t-0 md:border-l">
+      {/* Mobile bottom sheet (70vh) -> Desktop/tablet right drawer matching QuickSpecsDrawer */}
+      <aside className="kt-picker-sheet fixed inset-x-0 bottom-0 z-10 flex h-[70vh] max-h-[70vh] w-full flex-col rounded-none border-t border-[#E5E5E5] bg-white shadow-none md:inset-y-0 md:right-0 md:bottom-auto md:left-auto md:h-full md:max-h-none md:max-w-[400px] md:border-t-0 md:border-l">
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between border-b border-[#E5E5E5] px-6 py-4">
           <h2
@@ -133,11 +138,11 @@ export function CurrencyDrawer({
               className="pointer-events-none mr-2 shrink-0 text-[#666666]"
             />
             <input
+              ref={searchInputRef}
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t("currency.searchPh")}
-              autoFocus
               className="w-full rounded-none border-0 bg-transparent py-1 pr-6 font-sans text-[13px] text-[#141414] shadow-none outline-none placeholder:text-[#888888]"
             />
             {search && (
@@ -171,14 +176,9 @@ export function CurrencyDrawer({
                       }`}
                     >
                       <span className="flex min-w-0 items-center gap-3">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={countryFlagUrl(item.countryCode)}
-                          alt=""
-                          width={22}
-                          height={16}
-                          loading="lazy"
-                          className="h-[15px] w-[21px] shrink-0 rounded-none border border-[#E5E5E5] object-cover"
+                        <span
+                          aria-hidden="true"
+                          className={`fi fi-${item.countryCode.toLowerCase()} shrink-0 rounded-none border-0 text-[15px]`}
                         />
                         <span className="truncate font-sans text-[13px] font-normal text-[#141414]">
                           {item.displayName}

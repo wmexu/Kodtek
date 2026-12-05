@@ -15,7 +15,7 @@ export const WHATSAPP_NUMBER =
   process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "77472301270";
 
 export const SUPPORT_EMAIL =
-  process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "support@kodtek.net";
+  process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "mhh.wmexu@gmail.com";
 
 export function telegramUrl(text?: string): string {
   const base = `https://t.me/${TELEGRAM_HANDLE}`;

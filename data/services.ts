@@ -98,10 +98,10 @@ export const services: Service[] = [
     category: "oem-software",
     imageSrc: "/product-elements-1/main-1.png",
     gallery: [
-      "/product-elements-1/photo_5229240129220716222_y.jpg",
       "/product-elements-1/photo_5229240129220716217_y.jpg",
       "/product-elements-1/photo_5229240129220716218_y.jpg",
       "/product-elements-1/photo_5229240129220716220_y.jpg",
+      "/product-elements-1/photo_5229240129220716222_y.jpg",
     ],
     price: { amount: 20, from: false },
     duration: { min: 1.5, max: 2.5 },
