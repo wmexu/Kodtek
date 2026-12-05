@@ -178,8 +178,12 @@ export function CurrencyDrawer({
                       <span className="flex min-w-0 items-center gap-3">
                         <span
                           aria-hidden="true"
-                          className={`fi fi-${item.countryCode.toLowerCase()} shrink-0 rounded-none border-0 text-[15px]`}
-                        />
+                          className="relative inline-flex h-[15px] w-[20px] shrink-0 items-center justify-center overflow-hidden rounded-[2px]"
+                        >
+                          <span
+                            className={`fi fi-${item.countryCode.toLowerCase()} block h-full w-full scale-[1.12] origin-center border-0 text-[15px]`}
+                          />
+                        </span>
                         <span className="truncate font-sans text-[13px] font-normal text-[#141414]">
                           {item.displayName}
                         </span>
