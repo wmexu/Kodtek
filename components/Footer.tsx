@@ -147,10 +147,10 @@ export function Footer() {
                 </dd>
               </div>
               <div className="flex items-baseline justify-between gap-4 py-2.5">
-                <dt className="font-sans text-[12px] text-[#666666]">
+                <dt className="shrink-0 whitespace-nowrap font-sans text-[12px] text-[#666666]">
                   {t("footer.remoteTools")}
                 </dt>
-                <dd className="font-sans text-[12px] text-[#666666]">
+                <dd className="text-right font-sans text-[12px] text-[#666666]">
                   {REMOTE_TOOLS.join(" / ")}
                 </dd>
               </div>

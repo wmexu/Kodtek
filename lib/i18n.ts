@@ -1232,7 +1232,7 @@ const ru: Record<DictKey, string> = {
   "footer.workstation": "Требования к ноутбуку",
   "footer.power": "Требования к питанию",
   "footer.scheduling": "График, оплата и возврат",
-  "footer.remoteTools": "Удалённый доступ",
+  "footer.remoteTools": "Доступ",
   "footer.links": "Ссылки в подвале",
 
   "region.detected": "Мы определили ваш регион: {country}",
