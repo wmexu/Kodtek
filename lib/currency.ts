@@ -254,7 +254,102 @@ const FALLBACK_TIMEZONE_TO_COUNTRY: Record<string, string> = {
   "Europe/Tirane": "AL",
 };
 
-export const RU_AUTO_COUNTRIES = new Set(["RU", "KZ", "BY", "UA"]);
+export const COUNTRY_TO_DEFAULT_LOCALE: Record<string, Locale> = {
+  // Russian-speaking / CIS
+  RU: "ru",
+  KZ: "ru",
+  BY: "ru",
+  UA: "ru",
+  KG: "ru",
+  UZ: "ru",
+  TJ: "ru",
+  AM: "ru",
+  AZ: "ru",
+  MD: "ru",
+  // German-speaking
+  DE: "de",
+  AT: "de",
+  CH: "de",
+  LI: "de",
+  // Spanish-speaking
+  ES: "es",
+  MX: "es",
+  AR: "es",
+  CO: "es",
+  CL: "es",
+  PE: "es",
+  VE: "es",
+  EC: "es",
+  UY: "es",
+  PY: "es",
+  BO: "es",
+  CR: "es",
+  PA: "es",
+  DO: "es",
+  GT: "es",
+  HN: "es",
+  SV: "es",
+  NI: "es",
+  // French-speaking
+  FR: "fr",
+  BE: "fr",
+  LU: "fr",
+  MC: "fr",
+  MA: "fr",
+  DZ: "fr",
+  TN: "fr",
+  // Italian-speaking
+  IT: "it",
+  SM: "it",
+  VA: "it",
+  // Portuguese-speaking
+  PT: "pt",
+  BR: "pt",
+  AO: "pt",
+  MZ: "pt",
+  // Finnish
+  FI: "fi",
+};
+
+/** Returns the best matching supported site language for a 2-letter ISO country code. */
+export function defaultLocaleForCountry(countryCode: string | null | undefined): Locale {
+  if (!countryCode) return "en";
+  return COUNTRY_TO_DEFAULT_LOCALE[countryCode.trim().toUpperCase()] ?? "en";
+}
+
+/** Single canonical fallback country for multi-country currencies when visitor IP is outside that currency zone. */
+const DEFAULT_COUNTRY_FOR_CURRENCY: Partial<Record<CurrencyCode, string>> = {
+  EUR: "DE",
+  USD: "US",
+  GBP: "GB",
+  CHF: "CH",
+  AUD: "AU",
+};
+
+/**
+ * Resolves strictly ONE country code to mark active in the currency picker:
+ * 1) User's explicitly clicked country (if it matches the active currency)
+ * 2) Visitor's IP-detected country (if it matches the active currency)
+ * 3) Canonical single country for that currency (or first matching country)
+ */
+export function resolveActiveCurrencyCountry(
+  currency: CurrencyCode,
+  selectedCountryCode: string | null,
+  detectedCountryCode: string | null,
+): string | null {
+  if (selectedCountryCode) {
+    const selected = COUNTRY_BY_CODE.get(selectedCountryCode.toUpperCase());
+    if (selected && selected.currency === currency) return selected.countryCode;
+  }
+  if (detectedCountryCode) {
+    const detected = COUNTRY_BY_CODE.get(detectedCountryCode.toUpperCase());
+    if (detected && detected.currency === currency) return detected.countryCode;
+  }
+  const canonical = DEFAULT_COUNTRY_FOR_CURRENCY[currency];
+  if (canonical) return canonical;
+  const first = COUNTRY_CURRENCIES.find((entry) => entry.currency === currency);
+  return first?.countryCode ?? null;
+}
 
 export function isCurrencyCode(value: unknown): value is CurrencyCode {
   return typeof value === "string" && value in CURRENCIES;

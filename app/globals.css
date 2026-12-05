@@ -128,7 +128,7 @@
 
 @media (min-width: 768px) {
   .kt-picker-sheet {
-    animation: kt-slide-in-left 200ms cubic-bezier(0.2, 0, 0, 1) both;
+    animation: kt-slide-in 180ms cubic-bezier(0.2, 0, 0, 1) both;
   }
 }
 

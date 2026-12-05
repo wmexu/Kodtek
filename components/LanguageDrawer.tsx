@@ -50,8 +50,8 @@ export function LanguageDrawer({
         aria-hidden="true"
       />
 
-      {/* Mobile bottom sheet (60vh) -> Desktop/tablet left drawer */}
-      <aside className="kt-picker-sheet fixed inset-x-0 bottom-0 z-10 flex h-[60vh] max-h-[60vh] w-full flex-col rounded-none border-t border-[#E5E5E5] bg-white shadow-none md:inset-y-0 md:right-auto md:bottom-auto md:left-0 md:h-full md:max-h-none md:max-w-[360px] md:border-t-0 md:border-r">
+      {/* Mobile bottom sheet (60vh) -> Desktop/tablet right drawer matching QuickSpecsDrawer */}
+      <aside className="kt-picker-sheet fixed inset-x-0 bottom-0 z-10 flex h-[60vh] max-h-[60vh] w-full flex-col rounded-none border-t border-[#E5E5E5] bg-white shadow-none md:inset-y-0 md:right-0 md:bottom-auto md:left-auto md:h-full md:max-h-none md:max-w-[360px] md:border-t-0 md:border-l">
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between border-b border-[#E5E5E5] px-6 py-4">
           <h2

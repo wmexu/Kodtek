@@ -7,6 +7,7 @@ import {
   CURRENCIES,
   countryFlagUrl,
   getLocalizedCountryName,
+  resolveActiveCurrencyCountry,
   type CurrencyCode,
 } from "@/lib/currency";
 import { useI18n } from "@/lib/i18n";
@@ -18,8 +19,21 @@ export function CurrencyDrawer({
   open: boolean;
   onClose: () => void;
 }) {
-  const { locale, currency, setCurrency, t } = useI18n();
+  const {
+    locale,
+    currency,
+    selectedCurrencyCountry,
+    detectedCountryCode,
+    setCurrency,
+    t,
+  } = useI18n();
   const [search, setSearch] = useState("");
+
+  const activeCountryCode = resolveActiveCurrencyCountry(
+    currency,
+    selectedCurrencyCountry,
+    detectedCountryCode,
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -67,8 +81,8 @@ export function CurrencyDrawer({
     });
   }, [locale, search]);
 
-  const handleSelect = (code: CurrencyCode) => {
-    setCurrency(code, true);
+  const handleSelect = (code: CurrencyCode, countryCode: string) => {
+    setCurrency(code, true, countryCode);
     setSearch("");
     onClose();
   };
@@ -89,8 +103,8 @@ export function CurrencyDrawer({
         aria-hidden="true"
       />
 
-      {/* Mobile bottom sheet (60vh) -> Desktop/tablet left drawer */}
-      <aside className="kt-picker-sheet fixed inset-x-0 bottom-0 z-10 flex h-[62vh] max-h-[62vh] w-full flex-col rounded-none border-t border-[#E5E5E5] bg-white shadow-none md:inset-y-0 md:right-auto md:bottom-auto md:left-0 md:h-full md:max-h-none md:max-w-[400px] md:border-t-0 md:border-r">
+      {/* Mobile bottom sheet (62vh) -> Desktop/tablet right drawer matching QuickSpecsDrawer */}
+      <aside className="kt-picker-sheet fixed inset-x-0 bottom-0 z-10 flex h-[62vh] max-h-[62vh] w-full flex-col rounded-none border-t border-[#E5E5E5] bg-white shadow-none md:inset-y-0 md:right-0 md:bottom-auto md:left-auto md:h-full md:max-h-none md:max-w-[400px] md:border-t-0 md:border-l">
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between border-b border-[#E5E5E5] px-6 py-4">
           <h2
@@ -144,12 +158,12 @@ export function CurrencyDrawer({
           {items.length > 0 ? (
             <ul className="divide-y divide-[#E5E5E5]">
               {items.map((item) => {
-                const isActive = item.currency === currency;
+                const isActive = item.countryCode === activeCountryCode;
                 return (
                   <li key={item.countryCode}>
                     <button
                       type="button"
-                      onClick={() => handleSelect(item.currency)}
+                      onClick={() => handleSelect(item.currency, item.countryCode)}
                       className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-none px-6 py-3 text-left shadow-none transition-colors duration-150 ${
                         isActive
                           ? "bg-[#F4F8FC] text-[#141414]"

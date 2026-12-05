@@ -188,7 +188,7 @@ export function ServiceDetailClient({ service }: { service: Service }) {
           <div
             key={src}
             aria-hidden={!isCurrent}
-            className={`absolute inset-0 flex items-center justify-center ${paddingClass} ${
+            className={`absolute inset-0 flex items-center justify-center bg-[#F8F8F8] ${paddingClass} ${
               useCrossfade ? "transition-opacity duration-300 ease-out" : "transition-none"
             } ${isCurrent ? "z-10 opacity-100" : "pointer-events-none z-0 opacity-0"}`}
           >
@@ -524,7 +524,7 @@ export function ServiceDetailClient({ service }: { service: Service }) {
         </div>
       </section>
 
-      {/* Fullscreen Lightbox Viewer */}
+      {/* Fullscreen Lightbox Viewer: gray main rectangle + 5 thumbnail rectangles directly over tinted backdrop */}
       {lightboxOpen && activeImage && (
         <div
           role="dialog"
@@ -533,24 +533,31 @@ export function ServiceDetailClient({ service }: { service: Service }) {
           onClick={() => setLightboxOpen(false)}
           className="kt-backdrop fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/50 p-4 sm:p-8"
         >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="kt-dialog relative w-full max-w-[920px] rounded-none border border-[#E5E5E5] bg-white p-3 shadow-none sm:p-4"
-          >
-            <button
-              type="button"
-              onClick={() => setLightboxOpen(false)}
-              aria-label={t("drawer.close")}
-              className="absolute top-3 right-3 z-20 flex h-8 w-8 cursor-pointer items-center justify-center rounded-none border border-[#D4D4D4] bg-white text-[#141414] shadow-none transition-colors duration-150 hover:bg-[#EAEAEA] sm:top-4 sm:right-4"
+          <div className="kt-dialog flex w-full max-w-[880px] flex-col items-center">
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full"
             >
-              <X size={16} strokeWidth={1.75} aria-hidden="true" />
-            </button>
+              <button
+                type="button"
+                onClick={() => setLightboxOpen(false)}
+                aria-label={t("drawer.close")}
+                className="absolute top-3 right-3 z-20 flex h-8 w-8 cursor-pointer items-center justify-center rounded-none border border-[#D4D4D4] bg-white text-[#141414] shadow-none transition-colors duration-150 hover:bg-[#EAEAEA]"
+              >
+                <X size={16} strokeWidth={1.75} aria-hidden="true" />
+              </button>
 
-            <div className="mx-auto max-h-[70vh] w-full">
-              {renderStackedStage("p-4 sm:p-8", false)}
+              {renderStackedStage("p-6 sm:p-10", false)}
             </div>
 
-            {renderThumbnails("mt-3 mx-auto max-w-[560px]")}
+            {images.length > 1 && (
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="mt-3 w-full max-w-[560px]"
+              >
+                {renderThumbnails()}
+              </div>
+            )}
           </div>
         </div>
       )}
