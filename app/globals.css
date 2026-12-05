@@ -96,12 +96,40 @@
   }
 }
 
+@keyframes kt-slide-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes kt-slide-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
 .kt-backdrop {
   animation: kt-fade-in 150ms linear both;
 }
 
 .kt-drawer {
   animation: kt-slide-in 180ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.kt-picker-sheet {
+  animation: kt-slide-up 220ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@media (min-width: 768px) {
+  .kt-picker-sheet {
+    animation: kt-slide-in-left 200ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
 }
 
 .kt-dialog {
@@ -111,6 +139,7 @@
 @media (prefers-reduced-motion: reduce) {
   .kt-backdrop,
   .kt-drawer,
+  .kt-picker-sheet,
   .kt-dialog {
     animation: none;
   }

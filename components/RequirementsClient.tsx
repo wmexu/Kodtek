@@ -6,14 +6,11 @@ import { useI18n } from "@/lib/i18n";
 import { serif } from "@/lib/typography";
 
 export function RequirementsClient() {
-  const { locale, t, l } = useI18n();
+  const { t, l } = useI18n();
 
   useEffect(() => {
-    document.title =
-      locale === "ru"
-        ? "Kodtek | Технические требования"
-        : "Kodtek | Technical Requirements";
-  }, [locale]);
+    document.title = t("requirements.pageTitle");
+  }, [t]);
 
   const handleSectionClick = (
     event: MouseEvent<HTMLAnchorElement>,

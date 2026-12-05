@@ -21,26 +21,8 @@ const CATEGORY_TABS: Array<{ id: CategoryFilter; key: DictKey }> = [
   ...CATEGORY_IDS.map((id) => ({ id, key: `cat.${id}` as DictKey })),
 ];
 
-const BAND_SUBTITLE = {
-  en: "Worldwide remote installation of diagnostic software via AnyDesk, TeamViewer, RustDesk",
-  ru: "Удалённая установка диагностического ПО по всему миру через AnyDesk, TeamViewer, RustDesk",
-} as const;
-
-const PROMO_COPY = {
-  en: {
-    title: "Stand as a Pro. Scan Auto Like a Senior.",
-    desc: "Take a look around our catalog. We're always here to prepare your device for diagnostics.",
-    cta: "Get a consult",
-  },
-  ru: {
-    title: "Работайте как профи. Диагностируйте на уровне мастера.",
-    desc: "Изучите наш каталог. Мы всегда на связи, чтобы подготовить ваш ноутбук и оборудование к диагностике.",
-    cta: "Получить консультацию",
-  },
-} as const;
-
 export default function HomePage() {
-  const { locale, t, formatCount } = useI18n();
+  const { t, formatCount } = useI18n();
   const { query, category, setCategory, reset } = useCatalog();
   const [drawerService, setDrawerService] = useState<Service | null>(null);
   const [touchCardNo, setTouchCardNo] = useState<string | null>(null);
@@ -77,11 +59,8 @@ export default function HomePage() {
   }, [touchCardNo]);
 
   useEffect(() => {
-    document.title =
-      locale === "ru"
-        ? "Kodtek | Удалённая установка диагностического ПО"
-        : "Kodtek | Remote Diagnostic Software Installation";
-  }, [locale]);
+    document.title = t("catalog.pageTitle");
+  }, [t]);
 
   // Keep scrollbar space reserved so switching tabs never shifts the layout horizontally.
   useEffect(() => {
@@ -103,8 +82,6 @@ export default function HomePage() {
     });
   }, [category, query]);
 
-  const promo = PROMO_COPY[locale];
-
   return (
     <div>
       {/* Compact dark corporate band */}
@@ -114,7 +91,7 @@ export default function HomePage() {
             {t("catalog.title")}
           </h1>
           <p className="mt-1 font-sans text-[13px] font-normal text-[#A3A3A3]">
-            {BAND_SUBTITLE[locale]}
+            {t("catalog.operational")}
           </p>
         </div>
       </section>
@@ -195,7 +172,7 @@ export default function HomePage() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/advertise-block-1/Advertise1.avif"
-            alt={promo.title}
+            alt={t("promo.title")}
             className="absolute inset-0 h-full w-full object-cover object-[42%_38%]"
           />
         </div>
@@ -204,10 +181,10 @@ export default function HomePage() {
           <h2
             className={`${serif} max-w-[520px] text-[26px] leading-[1.2] text-[#141414] sm:text-[30px]`}
           >
-            {promo.title}
+            {t("promo.title")}
           </h2>
           <p className="mt-3 max-w-[460px] font-sans text-[13.5px] leading-[1.55] text-[#444444]">
-            {promo.desc}
+            {t("promo.desc")}
           </p>
           <div className="mt-6">
             <a
@@ -217,7 +194,7 @@ export default function HomePage() {
               className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-none bg-[#006EC7] px-5 font-sans text-[13px] font-semibold text-white shadow-none transition-colors duration-150 hover:bg-[#005AA3]"
             >
               <ChevronRight size={14} strokeWidth={2} aria-hidden="true" />
-              {promo.cta}
+              {t("promo.cta")}
             </a>
           </div>
         </div>

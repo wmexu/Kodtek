@@ -7,14 +7,11 @@ import { useI18n } from "@/lib/i18n";
 import { btnSecondary, serif } from "@/lib/typography";
 
 export default function NotFound() {
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
 
   useEffect(() => {
-    document.title =
-      locale === "ru"
-        ? "Kodtek | Страница не найдена"
-        : "Kodtek | Page Not Found";
-  }, [locale]);
+    document.title = t("notFound.pageTitle");
+  }, [t]);
 
   return (
     <div className="mx-auto max-w-[1380px] px-6 py-20">

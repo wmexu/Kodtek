@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type TouchEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, ChevronRight } from "lucide-react";
+import { ArrowUpRight, ChevronRight, X } from "lucide-react";
 import { REMOTE_TOOLS, type Service } from "@/data/services";
 import { useCatalog } from "@/lib/catalog-state";
 import { telegramUrl } from "@/lib/config";
@@ -11,12 +11,19 @@ import { useI18n, type DictKey } from "@/lib/i18n";
 import { btnPrimary, btnSecondary, serif } from "@/lib/typography";
 import { RequestSessionModal } from "@/components/RequestSessionModal";
 
+const SWIPE_THRESHOLD_PX = 40;
+
 export function ServiceDetailClient({ service }: { service: Service }) {
   const router = useRouter();
   const { t, l, formatPrice, formatDuration } = useI18n();
   const { setCategory, setQuery } = useCatalog();
   const [modalOpen, setModalOpen] = useState(false);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const [useCrossfade, setUseCrossfade] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const suppressNextClickRef = useRef(false);
 
   const images = [
     service.imageSrc?.trim(),
@@ -35,6 +42,74 @@ export function ServiceDetailClient({ service }: { service: Service }) {
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [service.slug]);
+
+  // Lightbox body scroll lock & keyboard navigation (Esc / Left / Right).
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setLightboxOpen(false);
+      } else if (event.key === "ArrowRight" && images.length > 1) {
+        setUseCrossfade(false);
+        setActiveImageIdx((prev) => (prev + 1) % images.length);
+      } else if (event.key === "ArrowLeft" && images.length > 1) {
+        setUseCrossfade(false);
+        setActiveImageIdx((prev) => (prev - 1 + images.length) % images.length);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [lightboxOpen, images.length]);
+
+  const isTouchEnvironment = () =>
+    typeof window !== "undefined" && window.matchMedia("(hover: none)").matches;
+
+  const selectImage = (index: number, crossfade: boolean) => {
+    setUseCrossfade(crossfade);
+    setActiveImageIdx(index);
+  };
+
+  const stepImage = (delta: 1 | -1, crossfade: boolean) => {
+    if (images.length <= 1) return;
+    setUseCrossfade(crossfade);
+    setActiveImageIdx((prev) => (prev + delta + images.length) % images.length);
+  };
+
+  const handleGalleryTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    if (event.touches.length !== 1) return;
+    const touch = event.touches[0];
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+  };
+
+  const handleGalleryTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!start || event.changedTouches.length === 0) return;
+
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+
+    if (Math.abs(dx) >= SWIPE_THRESHOLD_PX && Math.abs(dx) > Math.abs(dy)) {
+      suppressNextClickRef.current = true;
+      stepImage(dx < 0 ? 1 : -1, true);
+      window.setTimeout(() => {
+        suppressNextClickRef.current = false;
+      }, 250);
+    }
+  };
+
+  const handleMainImageClick = () => {
+    if (suppressNextClickRef.current) return;
+    setLightboxOpen(true);
+  };
 
   const handleCategoryClick = () => {
     setQuery("");
@@ -85,6 +160,86 @@ export function ServiceDetailClient({ service }: { service: Service }) {
     { n: "3", titleKey: "step.3.title", bodyKey: "step.3.body" },
   ];
 
+  const renderStackedStage = (paddingClass: string, clickable: boolean) => (
+    <div
+      role={clickable ? "button" : undefined}
+      tabIndex={clickable ? 0 : undefined}
+      aria-label={clickable ? t("detail.zoom") : undefined}
+      onClick={clickable ? handleMainImageClick : undefined}
+      onKeyDown={
+        clickable
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setLightboxOpen(true);
+              }
+            }
+          : undefined
+      }
+      onTouchStart={handleGalleryTouchStart}
+      onTouchEnd={handleGalleryTouchEnd}
+      className={`relative aspect-[4/3] w-full overflow-hidden rounded-none bg-[#F8F8F8] shadow-none select-none ${
+        clickable ? "cursor-zoom-in" : ""
+      }`}
+    >
+      {images.map((src, idx) => {
+        const isCurrent = idx === activeImageIdx;
+        return (
+          <div
+            key={src}
+            aria-hidden={!isCurrent}
+            className={`absolute inset-0 flex items-center justify-center ${paddingClass} ${
+              useCrossfade ? "transition-opacity duration-300 ease-out" : "transition-none"
+            } ${isCurrent ? "z-10 opacity-100" : "pointer-events-none z-0 opacity-0"}`}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={src}
+              alt={isCurrent ? title : ""}
+              draggable={false}
+              className={`max-h-full max-w-full object-contain ${
+                idx === 0 && service.imageSrc?.trim() ? "mix-blend-multiply" : ""
+              }`}
+            />
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  const renderThumbnails = (extraClass = "") =>
+    images.length > 1 ? (
+      <div className={`grid grid-cols-5 gap-2.5 ${extraClass}`}>
+        {images.map((src, idx) => {
+          const isActive = idx === activeImageIdx;
+          return (
+            <button
+              key={src}
+              type="button"
+              onClick={() => selectImage(idx, isTouchEnvironment())}
+              aria-label={`${title} (${idx + 1}/${images.length})`}
+              aria-pressed={isActive}
+              className={`flex aspect-[4/3] w-full cursor-pointer items-center justify-center overflow-hidden rounded-none bg-[#F8F8F8] p-1.5 shadow-none transition-colors duration-150 ${
+                isActive
+                  ? "border-2 border-[#006EC7]"
+                  : "border border-[#E5E5E5] hover:border-[#999999]"
+              }`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={src}
+                alt=""
+                draggable={false}
+                className={`max-h-full max-w-full object-contain ${
+                  idx === 0 && service.imageSrc?.trim() ? "mix-blend-multiply" : ""
+                }`}
+              />
+            </button>
+          );
+        })}
+      </div>
+    ) : null;
+
   return (
     <div className="mx-auto max-w-[1380px] px-6 pt-8">
       {/* Breadcrumb */}
@@ -104,7 +259,7 @@ export function ServiceDetailClient({ service }: { service: Service }) {
         <button
           type="button"
           onClick={handleCategoryClick}
-          className="rounded-none shadow-none transition-colors duration-150 hover:text-[#141414]"
+          className="cursor-pointer rounded-none shadow-none transition-colors duration-150 hover:text-[#141414]"
         >
           {categoryLabel}
         </button>
@@ -119,51 +274,8 @@ export function ServiceDetailClient({ service }: { service: Service }) {
         {activeImage ? (
           <>
             <div className="lg:col-span-7">
-              <div className="flex aspect-[4/3] w-full items-center justify-center rounded-none bg-[#F8F8F8] p-6 shadow-none sm:p-8">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={activeImage}
-                  alt={title}
-                  className={`max-h-full max-w-full object-contain ${
-                    activeImageIdx === 0 && service.imageSrc?.trim()
-                      ? "mix-blend-multiply"
-                      : ""
-                  }`}
-                />
-              </div>
-
-              {images.length > 1 && (
-                <div className="mt-3 grid grid-cols-5 gap-2.5">
-                  {images.map((src, idx) => {
-                    const isActive = idx === activeImageIdx;
-                    return (
-                      <button
-                        key={src}
-                        type="button"
-                        onClick={() => setActiveImageIdx(idx)}
-                        aria-label={`${title} (${idx + 1}/${images.length})`}
-                        aria-pressed={isActive}
-                        className={`flex aspect-[4/3] w-full cursor-pointer items-center justify-center overflow-hidden rounded-none bg-[#F8F8F8] p-1.5 shadow-none transition-colors duration-150 ${
-                          isActive
-                            ? "border-2 border-[#006EC7]"
-                            : "border border-[#E5E5E5] hover:border-[#999999]"
-                        }`}
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={src}
-                          alt=""
-                          className={`max-h-full max-w-full object-contain ${
-                            idx === 0 && service.imageSrc?.trim()
-                              ? "mix-blend-multiply"
-                              : ""
-                          }`}
-                        />
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+              {renderStackedStage("p-6 sm:p-8", true)}
+              {renderThumbnails("mt-3")}
             </div>
 
             <div className="flex flex-col justify-between lg:col-span-5">
@@ -200,7 +312,7 @@ export function ServiceDetailClient({ service }: { service: Service }) {
                   <button
                     type="button"
                     onClick={() => setModalOpen(true)}
-                    className={`${btnPrimary} inline-flex h-11 w-full items-center justify-center px-5 font-sans text-[13px] font-semibold`}
+                    className={`${btnPrimary} inline-flex h-11 w-full cursor-pointer items-center justify-center px-5 font-sans text-[13px] font-semibold`}
                   >
                     {t("detail.request")}
                   </button>
@@ -209,7 +321,7 @@ export function ServiceDetailClient({ service }: { service: Service }) {
                     href={telegramUrl(telegramMessage)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`${btnSecondary} inline-flex h-11 w-full items-center justify-center gap-2 px-5 font-sans text-[13px] font-semibold`}
+                    className={`${btnSecondary} inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 px-5 font-sans text-[13px] font-semibold`}
                   >
                     <span>{t("detail.telegram")}</span>
                     <ArrowUpRight size={14} strokeWidth={1.75} aria-hidden="true" />
@@ -265,7 +377,7 @@ export function ServiceDetailClient({ service }: { service: Service }) {
                   <button
                     type="button"
                     onClick={() => setModalOpen(true)}
-                    className={`${btnPrimary} inline-flex h-11 w-full items-center justify-center px-5 font-sans text-[13px] font-semibold`}
+                    className={`${btnPrimary} inline-flex h-11 w-full cursor-pointer items-center justify-center px-5 font-sans text-[13px] font-semibold`}
                   >
                     {t("detail.request")}
                   </button>
@@ -274,7 +386,7 @@ export function ServiceDetailClient({ service }: { service: Service }) {
                     href={telegramUrl(telegramMessage)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`${btnSecondary} inline-flex h-11 w-full items-center justify-center gap-2 px-5 font-sans text-[13px] font-semibold`}
+                    className={`${btnSecondary} inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 px-5 font-sans text-[13px] font-semibold`}
                   >
                     <span>{t("detail.telegram")}</span>
                     <ArrowUpRight size={14} strokeWidth={1.75} aria-hidden="true" />
@@ -343,10 +455,7 @@ export function ServiceDetailClient({ service }: { service: Service }) {
 
           <ol className="grid grid-cols-1 gap-8 sm:grid-cols-3 lg:col-span-8">
             {steps.map((step) => (
-              <li
-                key={step.n}
-                className="border-t border-[#E5E5E5] pt-4"
-              >
+              <li key={step.n} className="border-t border-[#E5E5E5] pt-4">
                 <p className="font-sans text-[12px] tabular-nums text-[#666666]">
                   {step.n}.
                 </p>
@@ -414,6 +523,37 @@ export function ServiceDetailClient({ service }: { service: Service }) {
           </div>
         </div>
       </section>
+
+      {/* Fullscreen Lightbox Viewer */}
+      {lightboxOpen && activeImage && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={title}
+          onClick={() => setLightboxOpen(false)}
+          className="kt-backdrop fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/50 p-4 sm:p-8"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="kt-dialog relative w-full max-w-[920px] rounded-none border border-[#E5E5E5] bg-white p-3 shadow-none sm:p-4"
+          >
+            <button
+              type="button"
+              onClick={() => setLightboxOpen(false)}
+              aria-label={t("drawer.close")}
+              className="absolute top-3 right-3 z-20 flex h-8 w-8 cursor-pointer items-center justify-center rounded-none border border-[#D4D4D4] bg-white text-[#141414] shadow-none transition-colors duration-150 hover:bg-[#EAEAEA] sm:top-4 sm:right-4"
+            >
+              <X size={16} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+
+            <div className="mx-auto max-h-[70vh] w-full">
+              {renderStackedStage("p-4 sm:p-8", false)}
+            </div>
+
+            {renderThumbnails("mt-3 mx-auto max-w-[560px]")}
+          </div>
+        </div>
+      )}
 
       <RequestSessionModal
         service={service}

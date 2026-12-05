@@ -1,31 +1,86 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
+import { getLocalizedCountryName } from "@/lib/currency";
 import { useI18n } from "@/lib/i18n";
+
+const APPEAR_DELAY_MS = 1000;
+const FADE_DURATION_MS = 400;
 
 export function RegionCurrencyPrompt() {
   const {
+    locale,
     t,
-    l,
     detectedRegion,
     regionPromptOpen,
     setCurrency,
     acceptDetectedCurrency,
     dismissRegionPrompt,
   } = useI18n();
+
   const [remember, setRemember] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const closeTimerRef = useRef<number | null>(null);
 
-  if (!regionPromptOpen || !detectedRegion) return null;
+  // Wait 1 second after entering the site, then mount and fade in over 400ms.
+  useEffect(() => {
+    if (!regionPromptOpen || !detectedRegion) return;
 
-  const country = l(detectedRegion.countryName);
+    let rafId = 0;
+    const showTimer = window.setTimeout(() => {
+      setReady(true);
+      rafId = window.requestAnimationFrame(() => {
+        setVisible(true);
+      });
+    }, APPEAR_DELAY_MS);
+
+    return () => {
+      window.clearTimeout(showTimer);
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [regionPromptOpen, detectedRegion]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
+
+  if (!detectedRegion || !ready || (!regionPromptOpen && !closing)) {
+    return null;
+  }
+
+  const country = getLocalizedCountryName(
+    detectedRegion.countryCode,
+    locale,
+    detectedRegion.englishName,
+  );
   const currency = detectedRegion.currency;
+
+  const fadeOutThen = (action: () => void) => {
+    if (closing) return;
+    setClosing(true);
+    setVisible(false);
+    closeTimerRef.current = window.setTimeout(() => {
+      action();
+      setReady(false);
+      setClosing(false);
+      closeTimerRef.current = null;
+    }, FADE_DURATION_MS);
+  };
 
   return (
     <div
       role="status"
       aria-live="polite"
-      className="kt-dialog fixed right-5 bottom-5 z-40 w-[calc(100vw-2.5rem)] max-w-[380px] rounded-none border border-[#141414] border-t-2 border-t-[#006EC7] bg-white p-5 shadow-none"
+      className={`fixed right-5 bottom-5 z-40 w-[calc(100vw-2.5rem)] max-w-[380px] rounded-none border border-[#141414] border-t-2 border-t-[#006EC7] bg-white p-5 shadow-none transition-opacity duration-[400ms] ease-out ${
+        visible ? "opacity-100" : "pointer-events-none opacity-0"
+      }`}
     >
       <div className="flex items-start justify-between gap-3">
         <p className="font-sans text-[13px] font-semibold leading-[1.35] text-[#141414]">
@@ -33,7 +88,7 @@ export function RegionCurrencyPrompt() {
         </p>
         <button
           type="button"
-          onClick={() => dismissRegionPrompt(remember)}
+          onClick={() => fadeOutThen(() => dismissRegionPrompt(remember))}
           aria-label={t("drawer.close")}
           className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-none text-[#666666] shadow-none transition-colors duration-150 hover:text-[#141414]"
         >
@@ -70,14 +125,14 @@ export function RegionCurrencyPrompt() {
       <div className="mt-4 flex items-center gap-2.5">
         <button
           type="button"
-          onClick={() => acceptDetectedCurrency(remember)}
+          onClick={() => fadeOutThen(() => acceptDetectedCurrency(remember))}
           className="inline-flex h-9 cursor-pointer items-center justify-center rounded-none bg-[#006EC7] px-4 font-sans text-[12.5px] font-semibold text-white shadow-none transition-colors duration-150 hover:bg-[#005AA3]"
         >
           {t("region.accept", { currency })}
         </button>
         <button
           type="button"
-          onClick={() => setCurrency("EUR", remember)}
+          onClick={() => fadeOutThen(() => setCurrency("EUR", remember))}
           className="inline-flex h-9 cursor-pointer items-center justify-center rounded-none border border-[#D4D4D4] bg-white px-4 font-sans text-[12.5px] font-medium text-[#141414] shadow-none transition-colors duration-150 hover:bg-[#EAEAEA]"
         >
           {t("region.keepEur")}
